@@ -360,20 +360,29 @@ function avatar(p, missing = false) {
 }
 
 // ───────── Talking to the Worker ─────────
+// Gives up after 10 seconds, so a blocked network shows a message instead of hanging.
+const UNREACHABLE = "Couldn't reach Plan Bee. Some work and school networks block it, so try again on your phone's data.";
 async function api(path, method = "GET", body) {
-  let res;
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 10000);
+  let res, text;
   try {
     res = await fetch(API + path, {
       method,
       headers: body ? { "Content-Type": "application/json" } : undefined,
       body: body ? JSON.stringify(body) : undefined,
+      signal: stop.signal,
     });
+    text = await res.text();
   } catch {
-    throw Object.assign(new Error("Couldn't reach Plan Bee. Check your connection and try again."), { status: 0 });
+    throw Object.assign(new Error(UNREACHABLE), { status: 0 });
+  } finally {
+    clearTimeout(timer);
   }
   let data = null;
-  try { data = await res.json(); } catch {}
+  try { data = JSON.parse(text); } catch {}
   if (!res.ok) throw Object.assign(new Error((data && data.error) || "Something went wrong. Try again."), { status: res.status });
+  if (!data) throw Object.assign(new Error(UNREACHABLE), { status: 0 });
   return data;
 }
 
@@ -834,6 +843,15 @@ function showMissing() {
     "The link may be mistyped, or the plan was deleted (plans are cleared 30 days after their last day).",
     `<a class="btn honey" href="${esc(location.pathname)}">Make a new plan</a>`);
 }
+
+// The browser's Back button can bring this page back exactly as it was left,
+// including a faded button and "Making your plan…". Reset them so it works again.
+window.addEventListener("pageshow", e => {
+  if (!e.persisted) return;
+  for (const id of ["go", "save", "e-save"]) { const b = $(id); if (b) b.disabled = false; }
+  const m = $("msg");
+  if (m && m.textContent.endsWith("…")) say("");
+});
 
 // ───────── Start ─────────
 (async function start() {
