@@ -1,6 +1,6 @@
 # 🐝 Plan Bee
 
-Adulting is hard. Hope this makes it easy.
+Adulting is hard. Find a day everyone can bee there.
 
 **Try it:** [dianakarp.github.io/PlanB](https://dianakarp.github.io/PlanB/)
 
